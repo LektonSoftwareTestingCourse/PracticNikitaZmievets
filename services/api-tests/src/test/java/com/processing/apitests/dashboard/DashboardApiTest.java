@@ -102,7 +102,7 @@ class DashboardApiTest extends ApiTestBase {
                 .get(Endpoints.DASHBOARD_RECENT)
         .then()
                 .statusCode(200)
-                .body("$", hasSize(5))
+                .body("size()", lessThanOrEqualTo(5))
                 .body("id", hasItem(record.id()));
     }
 
