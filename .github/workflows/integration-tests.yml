@@ -1,0 +1,47 @@
+name: Practice 6
+
+on:
+  push:
+    branches: ['practice-6-*']
+  pull_request:
+    paths:
+      - 'services/**'
+      - '.github/workflows/integration-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: First verification
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/maven-verify.log"
+          for delay in 0 30 90; do
+            if (( delay > 0 )); then
+              echo "::warning::Maven Central returned HTTP 429. Retrying in ${delay}s."
+              sleep "$delay"
+            fi
+            if mvn -B -ntp -U -f services/pom.xml -Pintegration-tests verify -Dcheckstyle.skip=true 2>&1 | tee "$log"; then
+              exit 0
+            else
+              status=$?
+            fi
+            # Retry only a rate-limited artifact download, never a failed test.
+            if ! grep -Eq 'Could not transfer artifact .*from/to central .*status code: 429' "$log"; then
+              exit "$status"
+            fi
+          done
+          exit "$status"
+      - name: Repeat on the same runner
+        run: mvn -B -ntp -f services/pom.xml -Pintegration-tests verify -Dcheckstyle.skip=true

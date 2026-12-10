@@ -25,13 +25,6 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 
-/**
- * POST /api/cards через Gateway.
- *
- * <p>Источники: docs/api-spec.md §2 (тело и ответ 201); openapi CardCreateRequest; tz/05 §2, §4
- * (PAN = BIN + 9 цифр + Луна, срок +3 года, ACTIVE); common CreateCardRequest (@Bin, @Pattern имени,
- * @ExactSize/@DigitsOnly валюты, @NotNegative лимитов); классы КЭ-30…КЭ-49 из docs/practice-2/test-design.md.</p>
- */
 @DisplayName("POST /api/cards: создание карты")
 class CardCreateApiTest extends ApiTestBase {
 

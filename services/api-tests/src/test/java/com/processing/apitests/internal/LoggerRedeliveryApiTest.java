@@ -21,20 +21,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.matchesPattern;
 
-/**
- * Повторная доставка одного и того же сообщения в Transaction Logger: POST /api/internal/log.
- *
- * <p>Источники: tz/08-transaction-logger.md §2 «Идемпотентность» (повтор с тем же id — не дубликат, HTTP 200
- * с существующей записью); openapi /api/internal/log (201 и 200); InternalTransactionController (409 — тот же id,
- * другие данные); TransactionMapper.matches (createdAt в сравнении не участвует).</p>
- *
- * <p>Исходы: (1) первая доставка → 201; (2) повтор с идентичными данными → 200 и та же запись;
- * (3) повтор, отличающийся только createdAt (Switch пересоздал сообщение при retry) → 200;
- * (4) совпадение ключа id при расхождении бизнес-данных → 409; во всех случаях запись в журнале одна.</p>
- *
- * <p>Мутационная проверка: при отключённой дедупликации в TransactionService.store тест повтора
- * становится красным — см. отчёт, раздел 6.</p>
- */
+
 @DisplayName("POST /api/internal/log: повторная доставка")
 class LoggerRedeliveryApiTest extends ApiTestBase {
 

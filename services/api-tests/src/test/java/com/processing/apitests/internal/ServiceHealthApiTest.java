@@ -14,10 +14,6 @@ import java.util.stream.Stream;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 
-/**
- * Health-эндпоинты внутренних сервисов, которые опрашивает Gateway (HealthService.getDownstreamServicesHealth)
- * и Authorization. Источник: tz/0X-*.md §1 каждого сервиса, контроллеры HealthController.
- */
 @DisplayName("Внутренние сервисы: GET /health")
 class ServiceHealthApiTest extends ApiTestBase {
 
