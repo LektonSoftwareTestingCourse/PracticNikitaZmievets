@@ -20,12 +20,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.nullValue;
 
-/**
- * Switch: POST /api/internal/route — маршрутизация по BIN, нормализация, отказы самого Switch.
- *
- * <p>Источники: openapi /api/internal/route; services/switch/.../application.yml (bin-routing 400000..400004 →
- * ISS001..ISS005); RouteService, AuthorizationRequestNormalizer; AuthorizationResponse.unknownBin / authUnavailable.</p>
- */
 @DisplayName("Switch: /api/internal/route")
 class SwitchRouteApiTest extends ApiTestBase {
 

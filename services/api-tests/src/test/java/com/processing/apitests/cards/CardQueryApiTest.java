@@ -27,21 +27,9 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.oneOf;
 
-/**
- * GET /api/cards/{pan} и GET /api/cards через Gateway (маршрут cards с фильтром ResponseCaching).
- *
- * <p>Источники: docs/api-spec.md §2 (200/404, pan — 16 цифр); openapi /api/cards GET (limit ≥ 1, по умолчанию 50,
- * offset ≥ 0, фильтры status, bin); tz/02 «бонус: кэширование ответов Card Management»;
- * ResponseCachingGatewayFilterFactory (заголовок X-Cache: MISS/HIT, сброс кэша любым успешным не-GET).</p>
- */
 @DisplayName("GET /api/cards: чтение, список, кэш Gateway")
 class CardQueryApiTest extends ApiTestBase {
 
-    /**
-     * Изолированный набор: BIN 400003 + окно [batchFrom; batchTo] по createdAt самих сгенерированных карт.
-     * Окно берётся из ответа сервера, а не из часов тест-раннера: так в выборку не попадают карты с тем же BIN,
-     * созданные соседними тестами за мгновение до генерации, и не важна разница часов раннера и контейнера.
-     */
     private static final String LIST_BIN = "400003";
     private static final int LIST_SIZE = 12;
     private static Instant batchFrom;
@@ -58,10 +46,10 @@ class CardQueryApiTest extends ApiTestBase {
                 .statusCode(201)
                 .extract().jsonPath().getList("cards.createdAt", String.class);
 
-        // БД хранит createdAt с точностью до микросекунд: нижнюю границу округляем вниз, верхняя и так не меньше
         batchFrom = createdAt.stream().map(Instant::parse).min(Instant::compareTo).orElseThrow()
-                .truncatedTo(ChronoUnit.MICROS);
-        batchTo = createdAt.stream().map(Instant::parse).max(Instant::compareTo).orElseThrow();
+                .minus(1, ChronoUnit.MILLIS);
+        batchTo = createdAt.stream().map(Instant::parse).max(Instant::compareTo).orElseThrow()
+                .plus(1, ChronoUnit.MILLIS);
     }
 
     @Test

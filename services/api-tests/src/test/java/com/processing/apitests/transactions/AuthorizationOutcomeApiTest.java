@@ -30,19 +30,6 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * Исходы алгоритма авторизации через публичный вход POST /api/transactions.
- *
- * <p>Источники ожиданий: docs/api-spec.md «Коды ответов»; tz/04-authorization.md §2 (шаги 1–7);
- * services/authorization/.../DeclineOutcome.java (пары код/причина); docs/practice-2/test-design.md
- * (классы КЭ-01…КЭ-18 и границы ГЗ-01…ГЗ-07).</p>
- *
- * <p>Каждый тест создаёт свою карту и явно задаёт её баланс, лимиты и статус — известное начальное состояние.
- * Для каждого исхода код и причина проверяются вместе: CARD_BLOCKED и CARD_INACTIVE оба имеют код 05.</p>
- *
- * <p>Пути достижения исхода: «состояние карты» (меняем карту через PATCH) и «данные запроса»
- * (меняем сумму / дату / PAN в запросе при нормальной карте). Различие объяснено в отчёте, раздел 2.</p>
- */
 @DisplayName("POST /api/transactions: исходы авторизации")
 class AuthorizationOutcomeApiTest extends ApiTestBase {
 
@@ -69,7 +56,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
                 .body("authCode", nullValue());
     }
 
-    // ================= APPROVED =================
 
     @Test
     @DisplayName("APPROVED/00: rrn и authCode по формату, declineReason = null, баланс уменьшен на сумму")
@@ -81,7 +67,7 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         // when
         ValidatableResponse response = send(request);
 
-        // then — api-spec §3 «Ответ 200»; формат rrn/authCode — часть контракта, значение непредсказуемо
+        // then
         response
                 .body("status", equalTo("APPROVED"))
                 .body("responseCode", equalTo("00"))
@@ -94,8 +80,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         assertEquals(1_000_000 - AMOUNT, CardSteps.balance(pan), "резерв в Card Management (tz/04 §2 шаг 7)");
     }
 
-    // ================= CARD_NOT_FOUND (14): три пути =================
-
     @Test
     @DisplayName("14 CARD_NOT_FOUND, путь «данные запроса»: PAN известного BIN, карты нет → отказ Authorization")
     void unknownPanOfKnownBinIsDeclinedByAuthorization() {
@@ -104,7 +88,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         ValidatableResponse response = send(request);
 
         assertDeclined(response, Decline.CARD_NOT_FOUND, request.stan());
-        // Принадлежность: Authorization эхом возвращает mti запроса (0100) — см. DISC-02
         response.body("mti", equalTo("0100"));
     }
 
@@ -116,7 +99,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         ValidatableResponse response = send(request);
 
         assertDeclined(response, Decline.CARD_NOT_FOUND, request.stan());
-        // Принадлежность: ответ сформирован Switch (AuthorizationResponse.unknownBin): mti 0110 и processingTimeMs 0
         response.body("mti", equalTo("0110")).body("processingTimeMs", equalTo(0));
     }
 
@@ -130,7 +112,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         assertDeclined(send(request), Decline.CARD_NOT_FOUND, request.stan());
     }
 
-    // ================= Статус карты: 05 / 05 / 54 =================
 
     @ParameterizedTest(name = "статус {0} → {1} {2}")
     @CsvSource({
@@ -157,18 +138,17 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         assertEquals(1_000_000, CardSteps.balance(pan), "отказ не резервирует средства");
     }
 
-    // ================= CARD_EXPIRED (54) по дате транзакции =================
 
     @Test
     @DisplayName("54 CARD_EXPIRED, путь «данные запроса»: transmissionDateTime — первая секунда после срока карты")
     void transactionAfterExpiryMonthIsDeclined() {
-        // given: срок карты = текущий месяц + 3 года (tz/05 §4); последний действительный день — конец месяца срока
+        // given
         String pan = CardSteps.activeCard(1_000_000);
         Instant firstInstantAfterExpiry = expiryMonthOf(pan).plusMonths(1).atDay(1)
                 .atStartOfDay(ZoneOffset.UTC).toInstant();
         AuthorizationRequestBuilder request = AuthorizationRequestBuilder.purchase(pan, AMOUNT).at(firstInstantAfterExpiry);
 
-        // when / then — граница ГЗ-07 (test-design): 1-е число следующего месяца → 54
+        // when / then
         assertDeclined(send(request), Decline.CARD_EXPIRED, request.stan());
     }
 
@@ -184,7 +164,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
                 .body("responseCode", equalTo("00"));
     }
 
-    // ================= INSUFFICIENT_FUNDS (51) =================
 
     @Test
     @DisplayName("51 INSUFFICIENT_FUNDS, путь «данные запроса»: сумма = баланс + 1 копейка (ГЗ-04, OFF)")
@@ -216,7 +195,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
         assertEquals(0, CardSteps.balance(pan));
     }
 
-    // ================= EXCEEDS_AMOUNT_LIMIT (61) =================
 
     @Test
     @DisplayName("61 EXCEEDS_AMOUNT_LIMIT, путь «состояние карты»: dailyLimit = сумма - 1 (ГЗ-01, OFF)")
@@ -240,29 +218,28 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
     @Test
     @DisplayName("61 EXCEEDS_AMOUNT_LIMIT, путь «данные запроса»: накопление за день превышает дневной лимит")
     void accumulatedDailySpendingIsDeclined() {
-        // given: лимит 1000, первая покупка 600 одобрена → остаток дневного лимита 400 (ГЗ-02)
+        // given
         String pan = CardSteps.activeCard(1_000_000, 1_000, 100_000);
         Instant day = Instant.now();
         send(AuthorizationRequestBuilder.purchase(pan, 600).at(day)).body("status", equalTo("APPROVED"));
 
-        // when: вторая покупка 401 в тот же день
+        // when
         AuthorizationRequestBuilder second = AuthorizationRequestBuilder.purchase(pan, 401).at(day);
 
         // then
         assertDeclined(send(second), Decline.EXCEEDS_AMOUNT_LIMIT, second.stan());
-        // а остаток ровно 400 — проходит (граница ON)
         send(AuthorizationRequestBuilder.purchase(pan, 400).at(day)).body("status", equalTo("APPROVED"));
     }
 
     @Test
     @DisplayName("61 EXCEEDS_AMOUNT_LIMIT по месячному лимиту: траты в разные дни одного месяца (ГЗ-03)")
     void accumulatedMonthlySpendingIsDeclined() {
-        // given: дневной 1000, месячный 1500; фиксированный прошлый месяц — дни не зависят от даты прогона
+        // given: дневной 1000, месячный 1500
         String pan = CardSteps.activeCard(1_000_000, 1_000, 1_500);
         LocalDate firstDay = LocalDate.of(2026, 3, 10);
         send(AuthorizationRequestBuilder.purchase(pan, 1_000).at(utc(firstDay))).body("status", equalTo("APPROVED"));
 
-        // when: на следующий день — дневной лимит свободен, но месячный остаток 500
+        // when
         AuthorizationRequestBuilder overMonthly = AuthorizationRequestBuilder.purchase(pan, 501).at(utc(firstDay.plusDays(1)));
 
         // then
@@ -271,7 +248,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
                 .body("status", equalTo("APPROVED"));
     }
 
-    // ================= Расхождения =================
 
     @Test
     @Tag(KNOWN_DEFECT)
@@ -286,7 +262,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
     @Tag(KNOWN_DEFECT)
     @DisplayName("[DISC-12] Лимит проверяется раньше баланса (tz/04 §2: шаги 4–5 до шага 6); факт: 51 вместо 61")
     void dailyLimitIsCheckedBeforeBalance() {
-        // К-1 из test-design: Б = A - 1 и дневной лимит = A - 1 → ожидается 61
         String pan = CardSteps.activeCard(AMOUNT - 1, AMOUNT - 1, 10 * AMOUNT);
         AuthorizationRequestBuilder request = AuthorizationRequestBuilder.purchase(pan, AMOUNT);
 
@@ -294,7 +269,6 @@ class AuthorizationOutcomeApiTest extends ApiTestBase {
     }
 
     private static YearMonth expiryMonthOf(String pan) {
-        // фактический формат expiryDate — yyyy-MM (DISC-03), поэтому разбираем как YearMonth ISO
         return YearMonth.parse(CardSteps.read(pan).getString("expiryDate"));
     }
 

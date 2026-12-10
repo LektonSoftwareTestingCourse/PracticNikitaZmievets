@@ -24,18 +24,6 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
-/**
- * Валидация POST /api/transactions на Gateway.
- *
- * <p>Источник правил: tz/02-gateway.md §2 «Валидация» и модель AuthorizationRequest в docs/api-spec.md;
- * реализация — services/gateway/.../TransactionRequestValidator.java. Формат ошибки — tz/02 §2:
- * {@code {"error":"VALIDATION_ERROR","message":"Field 'pan' must be exactly 16 digits","timestamp":...}}.</p>
- *
- * <p>Каждый тест нарушает ровно одно правило, все остальные поля валидны (базовая карта не нужна:
- * Gateway отсекает запрос до обращения к Switch, поэтому PAN может быть любым 16-значным).
- * Для каждого отказа проверяется: статус 400, код VALIDATION_ERROR, текст с именем поля и правилом,
- * serviceName=gateway — отказ принадлежит Gateway, а не downstream-сервису.</p>
- */
 @DisplayName("POST /api/transactions: валидация на Gateway")
 class TransactionValidationApiTest extends ApiTestBase {
 
@@ -62,8 +50,6 @@ class TransactionValidationApiTest extends ApiTestBase {
                 .body("retryAfterMs", nullValue());
     }
 
-    // ---------- Обязательность ----------
-
     @ParameterizedTest(name = "поле {0} отсутствует → 400 «Field ''{0}'' is required»")
     @ValueSource(strings = {"mti", "stan", "pan", "processingCode", "amount", "currencyCode",
         "transmissionDateTime", "terminalId", "merchantId", "mcc", "acquirerId"})
@@ -89,7 +75,7 @@ class TransactionValidationApiTest extends ApiTestBase {
     @Test
     @DisplayName("terminalType необязателен (api-spec: «Обязательное = Нет») → запрос принимается")
     void terminalTypeIsOptional() {
-        // given: карта существует, чтобы решение принял Authorization, а не отсёк Switch
+        // given
         String pan = CardSteps.activeCard(1_000_000);
         Map<String, Object> body = AuthorizationRequestBuilder.purchase(pan, 100).without("terminalType").build();
 
@@ -104,16 +90,12 @@ class TransactionValidationApiTest extends ApiTestBase {
                 .body("responseCode", equalTo("00"));
     }
 
-    // ---------- mti ----------
-
     @ParameterizedTest(name = "mti = {0} → 400")
     @ValueSource(strings = {"0200", "0400", "0110", "100", "01000"})
     @DisplayName("mti отличный от \"0100\" (tz/02 §2: mti = \"0100\")")
     void mtiOtherThanAuthRequestIsRejected(String mti) {
         expectGatewayValidationError(validRequest().with("mti", mti).build(), "Field 'mti' must be '0100'");
     }
-
-    // ---------- pan: длина 16 и только цифры ----------
 
     @ParameterizedTest(name = "pan = {0} ({1}) → 400")
     @CsvSource({
@@ -127,7 +109,7 @@ class TransactionValidationApiTest extends ApiTestBase {
         expectGatewayValidationError(validRequest().with("pan", pan).build(), "Field 'pan' must be exactly 16 digits");
     }
 
-    // ---------- amount > 0 ----------
+    // amount > 0 
 
     @ParameterizedTest(name = "amount = {0} → 400")
     @ValueSource(longs = {0, -1, -150_000})
@@ -158,7 +140,7 @@ class TransactionValidationApiTest extends ApiTestBase {
         expectGatewayValidationError(validRequest().with("amount", "abc").build(), "Request body must be valid JSON");
     }
 
-    // ---------- currencyCode: 3 символа ----------
+    //  currencyCode: 3
 
     @ParameterizedTest(name = "currencyCode = {0} → 400")
     @ValueSource(strings = {"64", "6430", "1"})
@@ -168,7 +150,7 @@ class TransactionValidationApiTest extends ApiTestBase {
                 "Field 'currencyCode' must be exactly 3 characters");
     }
 
-    // ---------- mcc: 4 цифры ----------
+    //  mcc: 4
 
     @ParameterizedTest(name = "mcc = {0} → 400")
     @ValueSource(strings = {"541", "54111", "54A1"})
@@ -177,7 +159,6 @@ class TransactionValidationApiTest extends ApiTestBase {
         expectGatewayValidationError(validRequest().with("mcc", mcc).build(), "Field 'mcc' must be exactly 4 digits");
     }
 
-    // ---------- синтаксис тела ----------
 
     @ParameterizedTest(name = "тело ''{0}'' → 400")
     @ValueSource(strings = {"{bad json", "", "[]"})
@@ -202,7 +183,6 @@ class TransactionValidationApiTest extends ApiTestBase {
                 "Request body must be valid JSON");
     }
 
-    // ---------- Расхождения: правила из спецификации, которые Gateway не проверяет ----------
 
     @Test
     @Tag(KNOWN_DEFECT)
@@ -263,7 +243,6 @@ class TransactionValidationApiTest extends ApiTestBase {
     @Test
     @DisplayName("Отказ Switch при неизвестном BIN отличим от отказа Gateway: 200 + DECLINED/14, mti=0110")
     void unknownBinPassesGatewayAndIsDeclinedBySwitch() {
-        // Граница ответственности: формат PAN верный → Gateway пропускает; BIN 999999 нет в bin-routing Switch.
         given()
                 .spec(Specs.gateway())
                 .body(AuthorizationRequestBuilder.purchase(TestIds.unknownPan("999999"), 100).build())
