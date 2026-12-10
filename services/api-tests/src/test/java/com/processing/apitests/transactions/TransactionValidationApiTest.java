@@ -109,7 +109,7 @@ class TransactionValidationApiTest extends ApiTestBase {
         expectGatewayValidationError(validRequest().with("pan", pan).build(), "Field 'pan' must be exactly 16 digits");
     }
 
-    // amount > 0 
+    // amount > 0
 
     @ParameterizedTest(name = "amount = {0} → 400")
     @ValueSource(longs = {0, -1, -150_000})
