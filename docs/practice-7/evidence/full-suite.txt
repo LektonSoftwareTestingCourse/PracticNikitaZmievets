@@ -1,0 +1,12 @@
+[INFO] Running TestSuite
+2026-12-17T21:57:16.073557500Z POST /api/transactions 200 {"mti":"0110","stan":"839193","rrn":null,"authCode":null,"responseCode":"05","status":"DECLINED","declineReason":"Authorization service unavailable","processingTimeMs":0}
+2026-12-17T21:57:29.352382300Z POST /api/transactions 200 {"mti":"0100","stan":"839194","rrn":null,"authCode":null,"responseCode":"61","status":"DECLINED","declineReason":"EXCEEDS_AMOUNT_LIMIT","processingTimeMs":236}
+2026-12-17T21:57:31.955553700Z POST /api/transactions 200 {"mti":"0100","stan":"839195","rrn":null,"authCode":null,"responseCode":"51","status":"DECLINED","declineReason":"INSUFFICIENT_FUNDS","processingTimeMs":15}
+2026-12-17T21:57:34.457517500Z POST /api/transactions 200 {"mti":"0100","stan":"839196","rrn":"635100005000","authCode":"5LUNU9","responseCode":"00","status":"APPROVED","declineReason":null,"processingTimeMs":168}
+2026-12-17T21:57:35.503679100Z POST /api/transactions 200 {"mti":"0100","stan":"839197","rrn":"635100005001","authCode":"KRVC2K","responseCode":"00","status":"APPROVED","declineReason":null,"processingTimeMs":45}
+2026-12-17T21:57:36.426690900Z POST /api/cards/4000008949438936/rollback 200 {"id":"f47b870a-4776-4f3d-988e-f0c241c77c94","pan":"4000008949438936","bin":"400000","cardholderName":"PAYMENT TEST","expiryDate":"2029-12","status":"ACTIVE","currencyCode":"643","dailyLimit":50000,"monthlyLimit":500000,"availableBalance":10000,"issuerId":"ISS001","createdAt":"2026-12-17T21:57:35.392462Z"}
+2026-12-17T21:57:37.461427500Z POST /api/cards/4000008949438936/rollback 409 {"error":"RollbackAlreadySatisfiedException","message":"Rollback with RRN \"635100005001\" is already satisfied","timestamp":"2026-12-17T21:57:37.455154804Z","serviceName":"card-management","retryAfterMs":null}
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 47.65 s -- in TestSuite
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-18T00:57:44+03:00
