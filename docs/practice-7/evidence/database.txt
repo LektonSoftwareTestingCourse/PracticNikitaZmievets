@@ -11,4 +11,3 @@
  2026-12-17 21:55:57.522794+00 | 4000008502586378 |              8500 |      1500.00 |        1500.00 | RESERVED    | 635100001001 | 111827 | APPROVED | CardServiceReserveEvent
  2026-12-17 21:55:57.522794+00 | 4000002420460501 |             11500 |      1500.00 |        1500.00 | ROLLED_BACK | 635100001002 | 111828 | APPROVED | CardServiceReserveEvent,CardServiceRollbackEvent,CardServiceRollbackEvent
 (10 rows)
-
