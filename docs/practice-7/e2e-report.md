@@ -6,9 +6,9 @@
 |---:|---:|---:|---:|
 | 5 | 5 | 3 | 4 |
 
-[Набор TestNG](../../services/e2e-tests/src/test/java/com/processing/e2e/tests/PaymentE2eTest.java) · [Workflow](../../.github/workflows/e2e-tests.yml) · [Запуски ветки в Actions](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/workflows/e2e-tests.yml?query=branch%3Apractice-7)
+[Набор TestNG](../../services/e2e-tests/src/test/java/com/processing/e2e/tests/PaymentE2eTest.java) · [Workflow](../../.github/workflows/e2e-tests.yml) · [Успешный прогон e2e-tests в GitHub Actions](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/50169290767/job/154712691562)
 
-После восстановления обычной сборки [полный локальный прогон](evidence/full-suite.txt) прошёл без пропусков и ошибок. Из 13 тестов 5 относятся к практике 7. Запуск GitHub Actions ещё не выполнен.
+После восстановления обычной сборки [полный локальный прогон](evidence/full-suite.txt) прошёл без пропусков и ошибок. Из 13 тестов 5 относятся к практике 7.
 
 Для локального прогона нужны JDK 21, Maven, Docker Compose и настройки из `.env.example`. Запускать на выделенном стенде. SC-005 на время запроса останавливает контейнер `smp-authorization` и восстанавливает его в `finally`.
 
