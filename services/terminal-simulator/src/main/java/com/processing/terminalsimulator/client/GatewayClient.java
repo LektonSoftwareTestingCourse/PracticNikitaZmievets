@@ -5,6 +5,8 @@ import com.processing.common.dto.authorization.AuthorizationResponse;
 import com.processing.common.dto.cardmanagement.CardModel;
 import com.processing.common.dto.cardmanagement.CardModelStatus;
 import com.processing.common.dto.cardmanagement.GetCardsResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -14,6 +16,7 @@ import java.util.List;
 
 @Component
 public class GatewayClient {
+    private static final Logger TIMINGS = LoggerFactory.getLogger("smp.timings");
     private final RestClient rest;
     private final String gatewayUrl;
     private final String cardManagementUrl;
@@ -27,8 +30,20 @@ public class GatewayClient {
     }
 
     public AuthorizationResponse sendToGateway(AuthorizationRequest tx) {
-        return rest.post().uri(gatewayUrl + "/api/transactions").body(tx)
-                .retrieve().body(AuthorizationResponse.class);
+        long startMillis = System.currentTimeMillis();
+        long start = System.nanoTime();
+        String code = "ERROR";
+        try {
+            AuthorizationResponse response = rest.post().uri(gatewayUrl + "/api/transactions").body(tx)
+                    .retrieve().body(AuthorizationResponse.class);
+            if (response != null) {
+                code = response.responseCode();
+            }
+            return response;
+        } finally {
+            TIMINGS.debug("SMP_SAMPLE {} {} {} {} {}", startMillis, tx.terminalId(), tx.stan(), code,
+                    System.nanoTime() - start);
+        }
     }
 
     public List<CardModel> getCardsFromCardManager(CardModelStatus status, int amount) {
