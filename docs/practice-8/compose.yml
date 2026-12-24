@@ -1,0 +1,57 @@
+services:
+  postgres:
+    container_name: !reset null
+    ports: !reset []
+  rabbitmq:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:25673:15672"
+  gateway:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:18080:8080"
+  card-management:
+    container_name: !reset null
+    ports: !reset []
+  switch:
+    container_name: !reset null
+    ports: !reset []
+  authorization:
+    container_name: !reset null
+    ports: !reset []
+  bin-lookup:
+    container_name: !reset null
+    ports: !reset []
+  notification-service:
+    container_name: !reset null
+    ports: !reset []
+  terminal-simulator:
+    ports: !override
+      - "127.0.0.1:18085:8080"
+    environment:
+      LOGGING_LEVEL_SMP_TIMINGS: DEBUG
+  autoscaler:
+    environment:
+      COMPOSE_PROJECT_NAME: smp8
+  merchant-acquirer:
+    container_name: !reset null
+    ports: !reset []
+  transaction-logger:
+    container_name: !reset null
+    ports: !reset []
+  dashboard:
+    container_name: !reset null
+    ports: !reset []
+  prometheus:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:19090:9090"
+  grafana:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:13001:3000"
+  loki:
+    container_name: !reset null
+    ports: !reset []
+  promtail:
+    container_name: !reset null

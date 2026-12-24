@@ -71,7 +71,8 @@ public class PaymentE2eTest {
     }
 
     private static void docker(String action) throws Exception {
-        Process process = new ProcessBuilder("docker", action, "smp-authorization")
+        String container = System.getenv().getOrDefault("AUTH_CONTAINER", "smp-authorization");
+        Process process = new ProcessBuilder("docker", action, container)
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         assertTrue(process.waitFor(60, SECONDS), action);
         assertEquals(process.exitValue(), 0, action);

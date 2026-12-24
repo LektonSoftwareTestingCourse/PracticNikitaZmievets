@@ -1,18 +1,14 @@
 name: CI Pipeline
 
 # Каждый студент работает в своём отдельном репозитории (Practic{Имя}{Фамилия}).
-# Это ЛЁГКИЙ пайплайн: он гоняется на каждый push и проверяет только линтеры,
-# компиляцию Java-модулей и сборку frontend. Секреты и вход в registry не требуются.
-#
-# Тяжёлые проверки (docker build + smoke/e2e/load-smoke) вынесены в
-# practice-run.yml и запускаются вручную через workflow_dispatch — см.
-# docs/submission-guide.md. Так мы не расходуем Actions-минуты на docker-сборку
-# при каждом коммите.
+# В practice-8 к проверкам Java и frontend добавлены Docker E2E и отчётность.
+# Нагрузочный smoke выполняется локально на выделенном стенде.
 #
 # Студенческие тесты не предназначены для слияния в main эталонного репозитория.
 # PR — только для инфраструктурных изменений от преподавателей в эталонном репозитории.
 
 on:
+  workflow_dispatch:
   push:
     branches:
     - '**'
@@ -71,6 +67,7 @@ jobs:
     needs: [ base-lint, build-common ]
 
     strategy:
+      fail-fast: false
       matrix:
         service: [ gateway, switch, authorization, card-management, terminal-simulator, merchant-acquirer, transaction-logger ]
 
@@ -98,7 +95,76 @@ jobs:
       with:
         name: jacoco-report-${{ matrix.service }}
         path: services/${{ matrix.service }}/target/site/jacoco/
-        if-no-files-found: ignore
+        if-no-files-found: error
+
+    - name: Upload Allure results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: allure-results-${{ matrix.service }}
+        path: services/${{ matrix.service }}/target/allure-results/
+        if-no-files-found: error
+
+  e2e-tests:
+    if: startsWith(github.ref, 'refs/heads/practice-8')
+    uses: ./.github/workflows/e2e-tests.yml
+
+  reporting:
+    needs: [java-services, e2e-tests]
+    if: always() && !cancelled() && startsWith(github.ref, 'refs/heads/practice-8')
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: allure-results-*
+        path: allure-results
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: jacoco-report-*
+        path: coverage
+    - uses: actions/cache/restore@v4
+      with:
+        path: previous
+        key: trend-v1-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          trend-v1-${{ github.ref }}-
+    - name: Generate Allure with history
+      run: |
+        test -n "$(find allure-results -name '*-result.json' -print -quit)"
+        if [ -d previous/history ]; then cp -r previous/history allure-results/; fi
+        echo "{\"name\":\"GitHub Actions\",\"buildOrder\":$GITHUB_RUN_NUMBER,\"buildName\":\"Run $GITHUB_RUN_NUMBER\",\"buildUrl\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" > allure-results/executor.json
+        npx --yes --package=allure-commandline@2.32.0 allure generate allure-results -o allure-report
+        mkdir -p previous
+        cp -r allure-report/history/. previous/history/
+    - uses: actions/upload-artifact@v4
+      id: report
+      with:
+        name: allure-report
+        path: allure-report/
+        if-no-files-found: error
+    - name: Summarize branch coverage
+      env:
+        REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+      run: python3 scripts/coverage-trend.py >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: coverage-trend
+        path: previous/coverage.md
+    - uses: actions/upload-artifact@v4
+      if: hashFiles('strategy.md') != ''
+      with:
+        name: strategy-with-ci
+        path: strategy.md
+    - uses: actions/cache/save@v4
+      with:
+        path: previous
+        key: trend-v1-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   frontend-dashboard:
     runs-on: ubuntu-latest

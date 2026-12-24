@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   e2e-tests:
@@ -29,6 +30,12 @@ jobs:
         with:
           name: e2e-surefire-reports
           path: services/e2e-tests/target/surefire-reports/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-e2e
+          path: services/e2e-tests/target/allure-results/
+          if-no-files-found: error
       - if: failure()
         run: docker compose logs --tail 150
       - if: always()
