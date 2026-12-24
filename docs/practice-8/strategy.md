@@ -20,10 +20,10 @@
 | ТЗ-03. BIN и решение Switch | [Решение][RouteServiceTest] | [BIN][SwitchRouteApiTest] | [Покупка][TransactionFlowIT] | [BIN][BinLookupE2eTest], [SC-005][PaymentE2eTest] | [Покупка NORMAL](load-report.md#результаты) |
 | ТЗ-04. Авторизация и лимиты | [Авторизация][AuthServiceImplTest] | [Коды][AuthorizationOutcomeApiTest] | [Лимиты][LimitUsageRepositoryIT] | [SC-001–003][PaymentE2eTest] | [Покупка NORMAL](load-report.md#результаты) |
 | ТЗ-05. Состояние карты, резерв и возврат | [Карты][CardServiceImplTest], [Luhn][LuhnValidatorTest] | [Резерв][CardReservationApiTest], [создание][CardCreateApiTest] | [PAN][CardRepositoryIT], [резерв][TransactionFlowIT] | [SC-004][PaymentE2eTest] | [Покупка NORMAL](load-report.md#результаты) |
-| ТЗ-06. Генератор терминала | [STAN терминала](../../services/terminal-simulator/src/test/java/com/processing/terminalsimulator/util/StanGeneratorTest.java) | [Режимы][SimulatorApiTest] | — | — | [Покупка NORMAL](load-report.md#результаты) |
+| ТЗ-06. Генератор терминала | [Состав сценариев](../../services/terminal-simulator/src/test/java/com/processing/terminalsimulator/service/ScenarioTaskGeneratorTest.java), [STAN терминала](../../services/terminal-simulator/src/test/java/com/processing/terminalsimulator/util/StanGeneratorTest.java) | [Режимы][SimulatorApiTest] | — | — | [Покупка NORMAL](load-report.md#результаты) |
 | ТЗ-07. Merchant Acquirer | [STAN мерчанта](../../services/merchant-acquirer/src/test/java/com/processing/merchantacquirer/domain/service/StanGeneratorTest.java) | [MCC и комиссии][SimulatorApiTest] | — | — | — |
 | ТЗ-08. Доставка и повтор сообщения | [Публикация][RouteServiceTest], [даты поиска](../../services/transaction-logger/src/test/java/com/processing/transactionlogger/specification/DateRangeValidatorTest.java) | [Повтор][LoggerRedeliveryApiTest], [поиск][TransactionJournalApiTest] | [Повреждённое сообщение][TransactionFlowIT] | [Очередь][RabbitMQAsyncE2eTest], [outbox][NotificationServiceE2eTest] | [Сверка журнала](load-report.md#интерпретация) |
-| ТЗ-09. Агрегаты Dashboard | — | [Статистика][DashboardApiTest] | — | — | — |
+| ТЗ-09. Агрегаты Dashboard | [Границы времени](../../services/transaction-logger/src/test/java/com/processing/transactionlogger/specification/ChartRangeValidatorTest.java) | [Статистика][DashboardApiTest] | — | — | — |
 
 ## 3. Карта рисков
 
@@ -56,19 +56,19 @@
 
 [CI ветки](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/workflows/ci.yml?query=branch%3Apractice-8) · [настройка отчёта](../../.github/workflows/ci.yml) · [предыдущий E2E практики 7](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/50169290767/job/154712691562).
 
-В reporting объединяются JUnit 5 и TestNG. Артефакт `allure-report` содержит HTML и history, `coverage-trend` — таблицу с прямыми ссылками на прогоны и отчёты. История зависит от сохранности кеша ветки. Для Trend нужны два завершённых запуска, для покрытия — три отдельных запуска CI подряд. Повтор задания внутри одного run не образует новую строку. После третьего запуска артефакт `strategy-with-ci` содержит версию этого документа с таблицей и ссылками на каждый отчёт.
-
-В двух локальных прогонах Maven прошли по 200 unit-тестов и 13 E2E без пропусков. В обоих случаях SC-005 останавливал контейнер Authorization на стенде smp8 и дожидался восстановления. [Экран Allure](img/allure-local.png) и [данные Trend](allure-local-trend.json) подтверждают перенос локальной истории. Публикация в Actions проверяется отдельно.
+В [запуске №14](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51688987936) прошли 218 из 218 тестов, включая 13 E2E. В [отчёте Allure](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51688987936/artifacts/17810118912) видны три запуска GitHub Actions. В №12 прошли 213 тестов, в №13 — 215, в №14 — 218. Ошибок и пропусков во всех трёх запусках нет. [Данные графика Trend](allure-ci-trend.json) сохранены из widgets/history-trend.json.
 
 ### Покрытие ветвей
 
-В двух локальных сборках `clean verify` значения в XML из target/site/jacoco совпали для всех семи сервисов. Для оценки динамики нужны три запуска GitHub Actions.
+| CI | Report | gateway | switch | authorization | card-management | terminal-simulator | merchant-acquirer | transaction-logger |
+|---|---|---|---|---|---|---|---|---|
+| [#12](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51686483349) | [Allure](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51686483349/artifacts/17808104111) | 17.47% (29/166) | 98.61% (71/72) | 17.59% (19/108) | 26.94% (59/219) | 0.94% (1/106) | 1.79% (1/56) | 5.45% (6/110) |
+| [#13](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51688409824) | [Allure](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51688409824/artifacts/17809926523) | 17.47% (29/166) | 98.61% (71/72) | 17.59% (19/108) | 26.94% (59/219) | 0.94% (1/106) | 1.79% (1/56) | 10.91% (12/110) |
+| [#14](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51688987936) | [Allure](https://github.com/LektonSoftwareTestingCourse/PracticNikitaZmievets/actions/runs/51688987936/artifacts/17810118912) | 17.47% (29/166) | 98.61% (71/72) | 17.59% (19/108) | 26.94% (59/219) | 5.66% (6/106) | 1.79% (1/56) | 10.91% (12/110) |
 
-| Источник | Gateway | Switch | Authorization | Card Management | Terminal | Merchant | Logger |
-|---|---|---|---|---|---|---|---|
-| Локальный JaCoCo | 17,47% (29/166) | 98,61% (71/72) | 17,59% (19/108) | 26,94% (59/219) | 0,94% (1/106) | 1,79% (1/56) | 5,45% (6/110) |
+В №13 тесты границ времени для графиков добавили шесть покрытых ветвей Transaction Logger (с 6 до 12 из 110). В №14 проверки обычного, смешанного и ночного сценариев добавили пять ветвей Terminal Simulator (с 1 до 6 из 106). Число ветвей в каждом модуле осталось прежним. В остальных пяти сервисах покрытие не изменилось.
 
-Набор проверок и исходный код между сборками не менялись. Повторяемость результата не показывает, как меняется покрытие при доработке сервисов. В Switch осталась одна непокрытая ветвь, а в Card Management — 160. Новые unit-тесты симуляторов проверяют независимость и конкурентную выдачу STAN, в Logger проверены границы дат. Это малая часть ветвей трёх модулей. Приоритет для новых проверок — состояние после отказа и повторная компенсация. Даже высокое покрытие Switch не доказывает, что другой сервис записал отказ в БД, как показал BR-003.
+Самое низкое покрытие у Merchant Acquirer — 1 из 56 ветвей. Тесты счётчика STAN не проверяют расчёт комиссий. В Card Management остаются 160 непокрытых ветвей, где приоритетны отказы и повторная компенсация. Даже 98,61% в Switch не гарантируют запись отказа в журнале, что показал BR-003.
 
 ### Нагрузка
 
